@@ -182,7 +182,7 @@ python3 tools/project_c3_full.py --dir runs                 # C3 full token with
 ```
 
 Notes:
-- **Native build instead of the container** (Ubuntu 24.04, needs sudo): run
+- **Native build instead of the container** (Ubuntu 24.04 or 22.04, needs sudo): run
   `setup/install_ubuntu.sh --cuda` (apt packages, the CUDA 12.8 toolkit and a `.venv`), then
   `source .venv/bin/activate`, then steps 1–4 above without the `apptainer build` and
   `export HBF_CONTAINER` lines. The container route is the one checked against `results/`; a
@@ -201,7 +201,7 @@ Notes:
 - **Memory and cores:** 0.3–0.5 GB of RAM and one core per simulation running at the same time.
 - **Software**, one of:
   - **Container (recommended):** Apptainer ≥ 1.1, git, Python ≥ 3.10 on the host (standard library only).
-  - **Native:** Ubuntu 24.04 (22.04 with g++-12), g++ ≥ 12, cmake ≥ 3.17, make, bison, flex, zlib,
+  - **Native:** Ubuntu 24.04 or 22.04, g++ ≥ 12 (installed on 22.04 by the script), cmake ≥ 3.17, make, bison, flex, zlib,
     libzstd-dev, xutils-dev, Python ≥ 3.10 with headers, CUDA toolkit 11.x or 12.x (only to compile).
     `setup/install_ubuntu.sh` installs all of them.
 
@@ -218,7 +218,7 @@ cd gpu-hbf-attachment-study
 apptainer build --fakeroot accelsim.sif setup/accelsim.def   # or: sudo apptainer build accelsim.sif setup/accelsim.def
 export HBF_CONTAINER=$PWD/accelsim.sif                      # in every new terminal
 
-# Option B: native (Ubuntu 24.04)
+# Option B: native (Ubuntu 24.04 or 22.04)
 setup/install_ubuntu.sh --cuda      # apt packages + CUDA toolkit + .venv (drop --cuda if CUDA is installed)
 source .venv/bin/activate
 

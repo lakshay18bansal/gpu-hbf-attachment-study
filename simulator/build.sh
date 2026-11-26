@@ -23,6 +23,15 @@ if [[ -n "${HBF_CONTAINER:-}" && -z "${HBF_IN_CONTAINER:-}" ]]; then
   exec apptainer exec --cleanenv --bind "$ROOT" "$HBF_CONTAINER" env HBF_IN_CONTAINER=1 bash "$HERE/build.sh" "$JOBS"
 fi
 
+# g++ >= 12 is needed (C++20). If the default g++ is older (Ubuntu 22.04: g++ 11), use g++-12.
+if [[ -z "${CXX:-}" ]] && (( $(g++ -dumpversion | cut -d. -f1) < 12 )); then
+  if command -v g++-12 >/dev/null; then
+    export CC=gcc-12 CXX=g++-12 CUDAHOSTCXX=g++-12
+    echo "using g++-12 (the default g++ is older than 12)"
+  else
+    echo "g++ >= 12 is needed: run setup/install_ubuntu.sh, or: sudo apt-get install gcc-12 g++-12" >&2; exit 2
+  fi
+fi
 export CUDA_INSTALL_PATH="${CUDA_INSTALL_PATH:-/usr/local/cuda}"
 export PATH="$CUDA_INSTALL_PATH/bin:$PATH"
 command -v nvcc >/dev/null || { echo "nvcc not found: install the CUDA toolkit or set CUDA_INSTALL_PATH" >&2; exit 2; }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install everything needed to build and run this repository natively on Ubuntu 24.04 (tested
-# environment: Ubuntu 24.04, g++ 13, cmake 3.28, Python 3.12, CUDA 12.8). Ubuntu 22.04 also works
-# with g++-12 (Ramulator 2 needs C++20).
+# environment: Ubuntu 24.04, g++ 13, cmake 3.28, Python 3.12, CUDA 12.8). On Ubuntu 22.04, whose g++ is 11,
+# it also installs g++-12 (Ramulator 2 needs C++20), and simulator/build.sh then uses g++-12 by itself.
 #
 #   setup/install_ubuntu.sh             apt packages + Python venv (.venv) with requirements.txt
 #   setup/install_ubuntu.sh --cuda      also install the CUDA 12.8 toolkit from NVIDIA's apt repo
@@ -14,6 +14,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 sudo apt-get update
 sudo apt-get install -y build-essential g++ cmake make git bison flex xutils-dev zlib1g-dev libzstd-dev \
   libglu1-mesa-dev python3 python3-dev python3-pip python3-venv time xz-utils bc wget
+
+# Ramulator 2 needs C++20, i.e. g++ >= 12 (Ubuntu 22.04 ships g++ 11): add g++-12 next to it
+if (( $(g++ -dumpversion | cut -d. -f1) < 12 )); then
+  sudo apt-get install -y gcc-12 g++-12
+fi
 
 if [[ "${1:-}" == --cuda ]]; then
   . /etc/os-release
