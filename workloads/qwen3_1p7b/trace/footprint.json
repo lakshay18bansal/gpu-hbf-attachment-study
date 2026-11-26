@@ -1,0 +1,5 @@
+{
+ "comment": "Bytes each workload must keep in memory. hbf_window: data placed in the HBF address window (all 310 weight tensors for Qwen3: manifest.json total_mapped_bytes); other: KV cache, activations and scratch, distinct bytes measured from the full-token trace (about 4.27 MB).",
+ "hbf_window_bytes": 3441364992,
+ "other_bytes": 4270000
+}

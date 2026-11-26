@@ -52,6 +52,16 @@ TIMING_PRESET = "HBM2_2400Mbps"
 CLOCK_TIMINGS = {"nBL", "nCCDS", "nCCDL", "nCCDR"}
 # =============================================================================
 P = apply_overrides(P)
+# Capacity (models/run.sh --hbm-gib): 16 GiB = HBM2_8Gb (default); 4 GiB = HBM2_2Gb; 2 GiB = HBM2_2Gb
+# with half the rows (256 MiB per channel). Timings and channel count are unchanged.
+HBM_GIB = int(os.environ.get("HBM_GIB", "16"))
+if HBM_GIB == 4:
+    ORG_PRESET = "HBM2_2Gb"
+elif HBM_GIB == 2:
+    ORG_PRESET = "HBM2_2Gb"
+    P["ORG"] = {**P["ORG"], "channel_density": 2048, "pseudochannel_density": 1024, "row": 8192}
+elif HBM_GIB != 16:
+    raise ValueError(f"HBM_GIB={HBM_GIB}: supported 2, 4, 16")
 
 T = timings_at_rate(ramulator.dram.HBM2, ORG_PRESET, TIMING_PRESET,
                     P["DATA_RATE_MBPS"], CLOCK_TIMINGS, P["ORG"])

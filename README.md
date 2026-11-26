@@ -10,7 +10,7 @@ all 3.44 GB of weights in HBF) and **vectorAdd**.
 |---|---|---|
 | **C1** | GPU + HBM only (baseline) | No flash: every address is HBM |
 | **C2** | GPU + DRAM + HBF, **HBF-Sim as published** | The GPU memory controller sends flash requests through the DRAM queue; they share its 257 request slots |
-| **C3** | GPU + HBM and HBF **side by side** | The GPU memory controller sends flash requests to a separate HBF port with its own queue and slots |
+| **C3** | GPU + HBM and HBF **side by side** | The GPU memory controller sends flash requests to a separate HBF port with its own queue and 257 request slots per partition (the same number as C2, so the two differ only in the path) |
 | **C4** | **H3**: HBF **behind the HBM base die** (Ha et al., IEEE CAL 2026) | The GPU is unchanged and sees only HBM. The HBM base die routes flash addresses over a 10 ns die-to-die hop to the HBF stack; a 16 MiB **latency-hiding buffer (LHB)** in the base die holds the next weights |
 
 ## Main result (one Qwen3-1.7B decode token, tR = 15 µs)
@@ -19,10 +19,15 @@ all 3.44 GB of weights in HBF) and **vectorAdd**.
 |---|---|---|---|---|
 | C1 HBM only | 29.33 | 34.1 | 1.00× | 117 GB/s |
 | C2 shared controller | 236.03 | 4.2 | 8.05× | 14.6 GB/s |
-| C3 side by side | 91.85 | 10.9 | 3.13× | 37.5 GB/s |
+| C3 side by side, 257 slots | 270.89\* | 3.7 | 9.24× | 12.7 GB/s |
 | C4 H3 (LHB 16 MiB) | 29.11 | 34.4 | 0.99× | 118 GB/s |
 
-- Without latency hiding (C2, C3) a token is 3–8× slower: the GPU's request slots, sized for
+\* Projected from one decoder layer, because the full run takes about a day:
+C3 = C2 full × (C3 layer / C2 layer). `python3 tools/project_c3_full.py` recomputes it and shows
+that the same projection is within 0.6% of the real full run for C4 and for C3 with its default
+(unlimited) slot pool. That C3 variant, with 32,768 flash slots per partition, takes 91.85 ms (3.13×).
+
+- Without latency hiding (C2, C3) a token is 8–9× slower: the GPU's request slots, sized for
   DRAM latency, cannot keep enough µs-latency flash reads in flight (`results/qwen3_layer13/*slots*`).
 - H3 keeps HBM speed: 95.5% of flash requests hit the LHB and every weight page is read from
   NAND once. **This assumes, as the H3 paper does (Sec. III-C), that the order of weight reads is
@@ -71,7 +76,7 @@ Conventions that hold everywhere:
 | Part | Setting | Source |
 |---|---|---|
 | GPU | 8 SMs at 1410 MHz, L1 32 KB, L2 8 MB (32 slices), 8 memory partitions, kernel launch 5,000 cycles | HBF-Sim's Qwen3 config (`models/base/hbfsim_qwen3.config`) |
-| GPU request slots | 257 per memory partition (C2 and C4 share them between HBM and flash; C3 has its own flash pool) | HBF-Sim's value (`common.config`) |
+| GPU request slots | 257 per memory partition (C2 and C4 share them between HBM and flash; C3 has 257 for HBM plus its own 257 for flash, set with `-gpgpu_hbf_credits 257`) | HBF-Sim's value (`common.config`) |
 | HBM | HBM2E, 8 channels × 128 bit × 3,024 Mb/s = 387 GB/s, CL/RCD/RP 22, RC 72; front end 134.75 ns | Ramulator 2 (`models/memory/hbm2e_slice8.py`) |
 | HBF | 1 stack, 512 GiB, 16 channels × 192 GB/s, 512 sub-arrays (all active), 4 KiB pages, 2 page buffers per sub-array, 4,096 admission entries; tR 15 µs, tPROG 200 µs | HBF-Sim (timings set in ns, `common.config`) |
 | Flash front end | 134.75 ns for C2, C3, C4 (same as an HBM request) | `C*/config.overrides` |
@@ -92,6 +97,9 @@ All are listed, with their exact arguments, in `models/run_experiments.sh`.
 | LHB size × tR | layer 13 | C4, LHB 2–200 MiB × tR 3–20 µs | `results/qwen3_layer13/C4__*` |
 | Flash parallelism | layer 13 | 256 / 512 / 1,024 sub-arrays, C2–C4 | `results/qwen3_layer13/*__sa*` |
 | Request slots | layer 13 | C2 with 4,096 slots, C3 with 257 | `results/qwen3_layer13/*__slots*` |
+| C3 with 257 slots | vectorAdd, layer 13 | tR 3 / 5 / 10 / 20 µs, 256 / 1,024 sub-arrays | `results/*/C3__*__slots257` |
+| C3 full token, 257 slots | projected | from the layer runs | `tools/project_c3_full.py` |
+| 2 GiB of HBM | layer 13 | C1 (does not fit, rc=5), C2, C3 (257 slots), C4 | `results/hbm2g/` |
 | Validation | vectorAdd | 23 request-level runs, 59 checks | `results/vectoradd_validation/` |
 
 ---
@@ -126,6 +134,41 @@ All are listed, with their exact arguments, in `models/run_experiments.sh`.
 ├── results/                 shipped results (see results/README.md)
 └── references/              literature notes, HBF-Sim notes, the earlier first study
 ```
+
+## Reproduce every result on another PC
+
+Every run in `results/` has a command in `models/run_experiments.sh`; `all` runs all 82 of them
+plus the validation runs, and skips runs that already finished, so it can be stopped and restarted.
+
+```bash
+# 1. get the code and build (see Install and build below for the two options)
+git clone https://github.com/lakshay18bansal/gpu-hbf-attachment-study.git
+cd gpu-hbf-attachment-study
+setup/install_ubuntu.sh --cuda && source .venv/bin/activate     # or the Apptainer container
+simulator/build.sh                                              # ends with "build OK"
+
+# 2. quick check (2-5 min): must print cycles 85,434, the same as results/vectoradd/C1__vectoradd
+models/run.sh C1 vectoradd && cat runs/C1__vectoradd/summary.txt
+
+# 3. every experiment (runs go to runs/, progress in runs/experiments.log)
+models/run_experiments.sh --jobs 8 all        # about 110 core-hours; the C2 full token alone takes 21 h
+
+#    or one group at a time
+models/run_experiments.sh --jobs 8 main        # full token C1-C4, LHB 10/40/200 MiB, vectorAdd C1-C4
+models/run_experiments.sh --jobs 8 layer       # tR, LHB x tR, sub-array and slot sweeps on layer 13
+models/run_experiments.sh --jobs 8 c3_257      # C3 with 257 flash slots: vectorAdd, layer 13 and its sweeps
+models/run_experiments.sh --jobs 8 hbm2g       # 2 GiB of HBM (C1 does not fit; C2, C3, C4 with HBF)
+models/run_experiments.sh --jobs 8 validation  # 23 request-level runs + 59 checks -> runs/validation/VALIDATION.md
+
+# 4. tables from your runs, to compare with results/summary.csv
+models/compare.py "" --csv > my_summary.csv
+python3 tools/project_c3_full.py --dir runs    # C3 full token (257 slots) from your runs
+```
+
+Notes:
+- `models/run_experiments.sh extra` runs the two full-token runs that `results/` does not need
+  (about a day each): C3 with 257 slots, and C4 with 2 GiB of HBM.
+- The simulator is deterministic: the same build and configuration give the same cycle counts.
 
 ## Requirements
 
@@ -184,6 +227,7 @@ models/compare.py qwen3_full                       # table of your runs
 | `--tR-us X` | NAND page read time in µs (default 15) |
 | `--lhb-mib N` | C4 only: LHB size in MiB (default 16) |
 | `--subarrays N` | flash sub-arrays working in parallel (default 512; a multiple of 16) |
+| `--hbm-gib N` | HBM capacity: 16 (default), 4 or 2 GiB, same timings; a run whose data does not fit stops with rc=5 (checked against `workloads/*/footprint.json`) |
 | `--out DIR`, `--force` | run folder; overwrite it |
 | `--timeout SEC`, `--dry-run` | limit the run; only write the configuration |
 | `-- -opt val ...` | any GPGPU-Sim/HBF option, applied last (e.g. `-- -gpgpu_dram_max_outstanding 4096`) |
@@ -206,6 +250,7 @@ shareable copy used in `results/`.
 - The LHB is given the order of weight reads from the trace (H3's assumption), and is modelled as an
   SRAM with a fixed 33 ns hit; C4 values below 1.00× come from this.
 - One token, batch 1, 29-token context; energy is not modelled.
+- The full-token time of C3 with 257 slots is projected from one decoder layer (see above).
 
 ## Provenance, licenses and citation
 

@@ -9,10 +9,11 @@ LHB, unless the folder name says otherwise.
 | Folder | Runs | What |
 |---|---|---|
 | `qwen3_full/` | 7 | One full Qwen3-1.7B decode token (1,819 kernels): C1–C4, plus C4 with LHB 10 / 40 / 200 MiB |
-| `qwen3_layer13/` | 59 | Decoder layer 13 (64 kernels, one of 28 identical layers): the sweeps below |
-| `vectoradd/` | 4 | vectorAdd on C1–C4 |
+| `qwen3_layer13/` | 65 | Decoder layer 13 (64 kernels, one of 28 identical layers): the sweeps below |
+| `vectoradd/` | 5 | vectorAdd on C1–C4, plus C3 with 257 flash slots |
+| `hbm2g/` | 5 | 2 GiB of HBM: C1 (does not fit, not simulated), C2, C3 (257 slots), C4 on layer 13 |
 | `vectoradd_validation/` | 23 | Request-level validation runs + `VALIDATION.md` (59/59 checks pass) |
-| `summary.csv` | 70 | One row per run of the first three folders (made by `models/compare.py --csv`) |
+| `summary.csv` | 82 | One row per run of `vectoradd/`, `qwen3_full/`, `qwen3_layer13/` and `hbm2g/` (made by `models/compare.py --csv`) |
 
 **Run folder names:** `<C>__<workload>[__tR<µs>][__lhb<MiB>][__sa<n>][__slots<n>]`. A missing tag means
 the default (tR 15, LHB 16 MiB for C4, 512 sub-arrays, GPU slots as in the model).
@@ -40,12 +41,16 @@ prints a table. Time = cycles / 1410 MHz. "vs C1" = cycles / C1 cycles of the sa
 |---|---|---|---|---|---|---|---|
 | C1 HBM only | `C1__qwen3_full` | 41,351,654 | 29.33 | 34.1 | 1.00× | 117 GB/s | — |
 | C2 shared controller (HBF-Sim) | `C2__qwen3_full` | 332,795,454 | 236.03 | 4.2 | 8.05× | 14.6 GB/s | — |
-| C3 own port | `C3__qwen3_full` | 129,514,394 | 91.85 | 10.9 | 3.13× | 37.5 GB/s | — |
+| C3 own port, 257 slots (projected\*) | — | 381,949,081 | 270.89 | 3.7 | 9.24× | 12.7 GB/s | — |
+| C3 own port, default 32,768 slots | `C3__qwen3_full` | 129,514,394 | 91.85 | 10.9 | 3.13× | 37.5 GB/s | — |
 | C4 H3, LHB 16 MiB | `C4__qwen3_full` | 41,046,814 | 29.11 | 34.4 | 0.99× | 118 GB/s | 95.5% |
 | C4 H3, LHB 10 MiB | `C4__qwen3_full__lhb10` | 42,810,270 | 30.36 | 32.9 | 1.04× | 113 GB/s | 94.1% |
 | C4 H3, LHB 40 MiB | `C4__qwen3_full__lhb40` | 39,389,428 | 27.94 | 35.8 | 0.95× | 123 GB/s | 97.9% |
 | C4 H3, LHB 200 MiB | `C4__qwen3_full__lhb200` | 37,748,693 | 26.77 | 37.4 | 0.91× | 129 GB/s | 100% |
 
+- \* C3 with 257 slots (the value used in the study, same slots as C2) is projected from decoder layer 13:
+  C2 full × (`C3__qwen3_layer13__slots257` / `C2__qwen3_layer13`). `python3 tools/project_c3_full.py`
+  recomputes it; on C4 and on C3 with the default pool the same projection is within 0.6% / 0.1% of the full run.
 - Weight bandwidth = 3.441 GB of flash data per token / time.
 - In every C4 run, each of the 840,178 weight pages is read from NAND exactly once and no LHB fill is wasted.
 - C4 below 1.00×: an LHB hit is modelled as a fixed 33 ns SRAM read, without DRAM bank/row timing.
@@ -61,7 +66,8 @@ prints a table. Time = cycles / 1410 MHz. "vs C1" = cycles / C1 cycles of the sa
 |---|---|---|---|
 | C1 | 85,434 | 1.00× | 517 cycles |
 | C2 | 3,377,812 | 39.54× | 27,587 cycles |
-| C3 | 2,759,605 | 32.30× | 21,517 cycles |
+| C3, 257 slots (`C3__vectoradd__slots257`, used in the study) | 3,302,327 | 38.65× | 27,196 cycles |
+| C3, default 32,768 slots | 2,759,605 | 32.30× | 21,517 cycles |
 | C4 | 120,403 | 1.41× | 675 cycles (LHB hits 97.8%) |
 
 C2 with HBF-Sim's own settings reproduces HBF-Sim within 0.04% (`vectoradd_validation/VALIDATION.md`, check "hbfsim").
@@ -74,7 +80,8 @@ C1 layer 13 = 1,294,279 cycles.
 | Model | 3 µs | 5 µs | 10 µs | 15 µs | 20 µs |
 |---|---|---|---|---|---|
 | C2 | 2.04× | 2.94× | 5.25× | 7.74× | 9.94× |
-| C3 | 1.28× | 1.55× | 2.28× | 3.01× | 3.79× |
+| C3, 257 slots | 2.22× | 3.32× | 6.09× | 8.88× | 11.63× |
+| C3, default slots | 1.28× | 1.55× | 2.28× | 3.01× | 3.79× |
 | C4 | 0.92× | 0.92× | 0.92× | 0.96× | 1.13× |
 
 ### LHB size × tR (C4, layer 13, time vs C1)
@@ -95,7 +102,8 @@ C1 layer 13 = 1,294,279 cycles.
 | Model | 256 | 512 | 1,024 |
 |---|---|---|---|
 | C2 | 7.80× | 7.74× | 7.55× |
-| C3 | 3.13× | 3.01× | 2.97× |
+| C3, 257 slots | 9.72× | 8.88× | 8.85× |
+| C3, default slots | 3.13× | 3.01× | 2.97× |
 | C4 | 1.59× | 0.96× | 0.92× |
 
 ### Request slots (layer 13, time vs C1)
@@ -106,6 +114,20 @@ C1 layer 13 = 1,294,279 cycles.
 | `C2__qwen3_layer13__slots4096` | C2 with 4,096 slots | 3.03× |
 | `C3__qwen3_layer13` | C3, own HBF slot pool (default) | 3.01× |
 | `C3__qwen3_layer13__slots257` | C3 limited to 257 HBF slots | 8.88× |
+
+## 2 GiB of HBM (`hbm2g/`)
+Same timings as the 16 GiB HBM, only the capacity changes (`models/run.sh --hbm-gib 2`). Before
+simulating, `run.sh` checks the data size against `workloads/*/footprint.json`.
+
+| Run | HBF | Result (layer 13, vs C1 with 16 GiB) |
+|---|---|---|
+| `C1__qwen3_layer13__hbm2g`, `C1__qwen3_full__hbm2g` | none | does not fit: 3.45 GB of weights in 2 GiB (rc=5, `capacity.txt`) |
+| `C2__qwen3_layer13__hbm2g` | weights | 7.62× |
+| `C3__qwen3_layer13__slots257__hbm2g` | weights | 8.84× |
+| `C4__qwen3_layer13__hbm2g` | weights | 0.96× (LHB hits 97.6%) |
+
+With the weights in HBF, all 2 GiB of HBM is free for KV cache: at 112 KiB per token
+(28 layers × 8 KV heads × 128 × 2 × 2 B), a 4,096-token request needs 470 MB, so 4 requests fit.
 
 ## Validation (`vectoradd_validation/`)
 `VALIDATION.md` is the output of `models/validate/check.py`: 59/59 checks, computed from per-request

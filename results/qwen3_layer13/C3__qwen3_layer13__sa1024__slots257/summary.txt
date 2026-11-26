@@ -1,0 +1,7 @@
+C3 qwen3_layer13 tR=15us subarrays=1024 rc=0
+  cycles 11,456,594  time 8125.24 us  kernels 64  insn 433,805,850
+  L2 accesses 1,687,772 misses 16,148; GPU memory latency avg 16992 cycles
+  HBM/DRAM read 119,456 B write 0 B = 0.01 GB/s of 387.07
+  HBF requests 3,146,176 page reads 619,774 MSHR hits 2,526,402 bytes read 100,677,632 = 12.39 GB/s; read latency avg 8415 cycles
+  attach: admitted 3,146,176 returned 3,146,176; E2E latency avg 12310 p50 10704 p99 42272 cycles
+  flash read amplification 25.2151; array busy 90.666%

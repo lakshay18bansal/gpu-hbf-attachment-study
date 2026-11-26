@@ -2,6 +2,7 @@ run,config,workload,tR_us,lhb_mib,subarrays,cycles,time_ms,vs_C1,hbf_read_gbps,l
 C1__vectoradd,C1,vectoradd,15.0,0,512,85434,0.061,1.0,,,517,rc=0
 C2__vectoradd,C2,vectoradd,15.0,0,512,3377812,2.396,39.537,3.5,,27587,rc=0
 C3__vectoradd,C3,vectoradd,15.0,0,512,2759605,1.957,32.301,4.29,,21517,rc=0
+C3__vectoradd__slots257,C3,vectoradd,15.0,0,512,3302327,2.342,38.654,3.58,,27196,rc=0
 C4__vectoradd,C4,vectoradd,15.0,16,512,120403,0.085,1.409,69.0,97.78,675,rc=0
 C1__qwen3_full,C1,qwen3_full,15.0,0,512,41351654,29.327,1.0,,,1000,rc=0
 C2__qwen3_full,C2,qwen3_full,15.0,0,512,332795454,236.025,8.048,14.58,,20654,rc=0
@@ -21,12 +22,18 @@ C2__qwen3_layer13__tR3,C2,qwen3_layer13,3.0,0,512,2643551,1.875,2.042,53.7,,4418
 C2__qwen3_layer13__tR5,C2,qwen3_layer13,5.0,0,512,3798523,2.694,2.935,37.37,,7067,rc=0
 C3__qwen3_layer13,C3,qwen3_layer13,15.0,0,512,3893497,2.761,3.008,36.46,,7471,rc=0
 C3__qwen3_layer13__sa1024,C3,qwen3_layer13,15.0,0,1024,3844286,2.726,2.97,36.93,,7411,rc=0
+C3__qwen3_layer13__sa1024__slots257,C3,qwen3_layer13,15.0,0,1024,11456594,8.125,8.852,12.39,,16992,rc=0
 C3__qwen3_layer13__sa256,C3,qwen3_layer13,15.0,0,256,4055504,2.876,3.133,35.0,,7838,rc=0
+C3__qwen3_layer13__sa256__slots257,C3,qwen3_layer13,15.0,0,256,12574503,8.918,9.715,11.29,,17348,rc=0
 C3__qwen3_layer13__slots257,C3,qwen3_layer13,15.0,0,512,11495345,8.153,8.882,12.35,,17029,rc=0
 C3__qwen3_layer13__tR10,C3,qwen3_layer13,10.0,0,512,2953855,2.095,2.282,48.06,,5207,rc=0
+C3__qwen3_layer13__tR10__slots257,C3,qwen3_layer13,10.0,0,512,7887919,5.594,6.094,18.0,,11315,rc=0
 C3__qwen3_layer13__tR20,C3,qwen3_layer13,20.0,0,512,4907069,3.48,3.791,28.93,,9814,rc=0
+C3__qwen3_layer13__tR20__slots257,C3,qwen3_layer13,20.0,0,512,15054138,10.677,11.631,9.43,,22388,rc=0
 C3__qwen3_layer13__tR3,C3,qwen3_layer13,3.0,0,512,1662412,1.179,1.284,85.39,,2088,rc=0
+C3__qwen3_layer13__tR3__slots257,C3,qwen3_layer13,3.0,0,512,2874124,2.038,2.221,49.39,,3545,rc=0
 C3__qwen3_layer13__tR5,C3,qwen3_layer13,5.0,0,512,2012988,1.428,1.555,70.52,,2955,rc=0
+C3__qwen3_layer13__tR5__slots257,C3,qwen3_layer13,5.0,0,512,4291540,3.044,3.316,33.08,,5854,rc=0
 C4__qwen3_layer13,C4,qwen3_layer13,15.0,16,512,1242436,0.881,0.96,114.25,97.76,952,rc=0
 C4__qwen3_layer13__lhb10,C4,qwen3_layer13,15.0,10,512,1304591,0.925,1.008,108.81,96.03,1082,rc=0
 C4__qwen3_layer13__lhb2,C4,qwen3_layer13,15.0,2,512,2392715,1.697,1.849,59.32,85.33,3669,rc=0
@@ -69,3 +76,8 @@ C4__qwen3_layer13__tR5__lhb32,C4,qwen3_layer13,5.0,32,512,1194161,0.847,0.923,11
 C4__qwen3_layer13__tR5__lhb4,C4,qwen3_layer13,5.0,4,512,1194161,0.847,0.923,118.87,100.0,838,rc=0
 C4__qwen3_layer13__tR5__lhb40,C4,qwen3_layer13,5.0,40,512,1194161,0.847,0.923,118.87,100.0,838,rc=0
 C4__qwen3_layer13__tR5__lhb8,C4,qwen3_layer13,5.0,8,512,1194161,0.847,0.923,118.87,100.0,838,rc=0
+C2__qwen3_layer13__hbm2g,C2,qwen3_layer13,15.0,0,512,9863886,6.996,7.621,14.39,,20967,rc=0
+C3__qwen3_layer13__slots257__hbm2g,C3,qwen3_layer13,15.0,0,512,11443965,8.116,8.842,12.4,,17810,rc=0
+C4__qwen3_layer13__hbm2g,C4,qwen3_layer13,15.0,16,512,1238428,0.878,0.957,114.62,97.59,955,rc=0
+C1__qwen3_full__hbm2g,C1,qwen3_full,,0,,,,,,,,rc=5 (does not fit in 2 GiB)
+C1__qwen3_layer13__hbm2g,C1,qwen3_layer13,,0,,,,,,,,rc=5 (does not fit in 2 GiB)

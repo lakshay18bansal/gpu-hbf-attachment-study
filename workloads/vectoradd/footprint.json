@@ -1,0 +1,5 @@
+{
+ "comment": "vectorAdd: A and B (4 MiB each) in the HBF window, C (4 MiB) at its original address.",
+ "hbf_window_bytes": 8388608,
+ "other_bytes": 4194304
+}

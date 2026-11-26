@@ -1,0 +1,434 @@
+memory_system:
+  impl: GenericDRAM
+  total_num_read_requests: 5088
+  total_num_write_requests: 14361
+  channel_mapper:
+    impl: PassThroughChannelMapper
+
+
+  controller:
+    -
+      impl: HBM12
+      id: Channel 0
+      cycles: 1328771
+      row_hits: 1952
+      row_misses: 341
+      row_conflicts: 153
+      read_row_hits: 544
+      read_row_misses: 106
+      read_row_conflicts: 0
+      write_row_hits: 1408
+      write_row_misses: 235
+      write_row_conflicts: 153
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 650
+      num_write_reqs: 1796
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 650
+      num_write_reqs_served: 1796
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 43554
+      read_queue_len: 6140
+      write_queue_len: 34655
+      priority_queue_len: 2759
+      queue_len_avg: 0.0327777
+      read_queue_len_avg: 0.00462081
+      write_queue_len_avg: 0.0260805
+      priority_queue_len_avg: 0.00207635
+      read_latency: 24213
+      avg_read_latency: 37.2508
+      read_throughput_MBps: 23.6816
+      write_throughput_MBps: 65.4342
+      total_throughput_MBps: 89.1158
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 1
+      cycles: 1328771
+      row_hits: 1948
+      row_misses: 324
+      row_conflicts: 160
+      read_row_hits: 544
+      read_row_misses: 96
+      read_row_conflicts: 0
+      write_row_hits: 1404
+      write_row_misses: 228
+      write_row_conflicts: 160
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 640
+      num_write_reqs: 1792
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 640
+      num_write_reqs_served: 1792
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 45599
+      read_queue_len: 4215
+      write_queue_len: 38701
+      priority_queue_len: 2683
+      queue_len_avg: 0.0343167
+      read_queue_len_avg: 0.0031721
+      write_queue_len_avg: 0.0291254
+      priority_queue_len_avg: 0.00201916
+      read_latency: 21812
+      avg_read_latency: 34.0812
+      read_throughput_MBps: 23.3173
+      write_throughput_MBps: 65.2885
+      total_throughput_MBps: 88.6058
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 2
+      cycles: 1328771
+      row_hits: 1955
+      row_misses: 306
+      row_conflicts: 175
+      read_row_hits: 536
+      read_row_misses: 98
+      read_row_conflicts: 8
+      write_row_hits: 1419
+      write_row_misses: 208
+      write_row_conflicts: 167
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 642
+      num_write_reqs: 1794
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 642
+      num_write_reqs_served: 1794
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 51335
+      read_queue_len: 5919
+      write_queue_len: 43203
+      priority_queue_len: 2213
+      queue_len_avg: 0.0386334
+      read_queue_len_avg: 0.00445449
+      write_queue_len_avg: 0.0325135
+      priority_queue_len_avg: 0.00166545
+      read_latency: 23780
+      avg_read_latency: 37.0405
+      read_throughput_MBps: 23.3902
+      write_throughput_MBps: 65.3613
+      total_throughput_MBps: 88.7515
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 3
+      cycles: 1328771
+      row_hits: 1960
+      row_misses: 308
+      row_conflicts: 156
+      read_row_hits: 536
+      read_row_misses: 96
+      read_row_conflicts: 0
+      write_row_hits: 1424
+      write_row_misses: 212
+      write_row_conflicts: 156
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 632
+      num_write_reqs: 1792
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 632
+      num_write_reqs_served: 1792
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 53551
+      read_queue_len: 4918
+      write_queue_len: 46384
+      priority_queue_len: 2249
+      queue_len_avg: 0.0403012
+      read_queue_len_avg: 0.00370116
+      write_queue_len_avg: 0.0349074
+      priority_queue_len_avg: 0.00169254
+      read_latency: 22304
+      avg_read_latency: 35.2911
+      read_throughput_MBps: 23.0258
+      write_throughput_MBps: 65.2885
+      total_throughput_MBps: 88.3143
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 4
+      cycles: 1328771
+      row_hits: 1930
+      row_misses: 314
+      row_conflicts: 192
+      read_row_hits: 536
+      read_row_misses: 98
+      read_row_conflicts: 0
+      write_row_hits: 1394
+      write_row_misses: 216
+      write_row_conflicts: 192
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 634
+      num_write_reqs: 1802
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 634
+      num_write_reqs_served: 1802
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 64143
+      read_queue_len: 5769
+      write_queue_len: 56037
+      priority_queue_len: 2337
+      queue_len_avg: 0.0482724
+      read_queue_len_avg: 0.00434161
+      write_queue_len_avg: 0.0421721
+      priority_queue_len_avg: 0.00175877
+      read_latency: 23249
+      avg_read_latency: 36.6703
+      read_throughput_MBps: 23.0987
+      write_throughput_MBps: 65.6528
+      total_throughput_MBps: 88.7515
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 5
+      cycles: 1328771
+      row_hits: 1928
+      row_misses: 312
+      row_conflicts: 192
+      read_row_hits: 536
+      read_row_misses: 96
+      read_row_conflicts: 0
+      write_row_hits: 1392
+      write_row_misses: 216
+      write_row_conflicts: 192
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 632
+      num_write_reqs: 1800
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 632
+      num_write_reqs_served: 1800
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 53580
+      read_queue_len: 4580
+      write_queue_len: 46775
+      priority_queue_len: 2225
+      queue_len_avg: 0.040323
+      read_queue_len_avg: 0.00344679
+      write_queue_len_avg: 0.0352017
+      priority_queue_len_avg: 0.00167448
+      read_latency: 21963
+      avg_read_latency: 34.7516
+      read_throughput_MBps: 23.0258
+      write_throughput_MBps: 65.5799
+      total_throughput_MBps: 88.6058
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 6
+      cycles: 1328771
+      row_hits: 1918
+      row_misses: 314
+      row_conflicts: 194
+      read_row_hits: 536
+      read_row_misses: 98
+      read_row_conflicts: 0
+      write_row_hits: 1382
+      write_row_misses: 216
+      write_row_conflicts: 194
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 634
+      num_write_reqs: 1792
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 634
+      num_write_reqs_served: 1792
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 51446
+      read_queue_len: 4871
+      write_queue_len: 44208
+      priority_queue_len: 2367
+      queue_len_avg: 0.038717
+      read_queue_len_avg: 0.00366579
+      write_queue_len_avg: 0.0332698
+      priority_queue_len_avg: 0.00178135
+      read_latency: 22357
+      avg_read_latency: 35.2634
+      read_throughput_MBps: 23.0987
+      write_throughput_MBps: 65.2885
+      total_throughput_MBps: 88.3872
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+    -
+      impl: HBM12
+      id: Channel 7
+      cycles: 1328771
+      row_hits: 1928
+      row_misses: 307
+      row_conflicts: 182
+      read_row_hits: 528
+      read_row_misses: 96
+      read_row_conflicts: 0
+      write_row_hits: 1400
+      write_row_misses: 211
+      write_row_conflicts: 182
+      read_row_hits_core_0: 0
+      read_row_misses_core_0: 0
+      read_row_conflicts_core_0: 0
+      num_read_reqs: 624
+      num_write_reqs: 1793
+      num_maintenance_reqs: 450
+      num_read_reqs_served: 624
+      num_write_reqs_served: 1793
+      num_maintenance_reqs_served: 450
+      num_read_reqs_forwarded: 0
+      num_write_reqs_coalesced: 0
+      queue_len: 47507
+      read_queue_len: 3992
+      write_queue_len: 41338
+      priority_queue_len: 2177
+      queue_len_avg: 0.0357526
+      read_queue_len_avg: 0.00300428
+      write_queue_len_avg: 0.0311099
+      priority_queue_len_avg: 0.00163836
+      read_latency: 21201
+      avg_read_latency: 33.976
+      read_throughput_MBps: 22.7344
+      write_throughput_MBps: 65.3249
+      total_throughput_MBps: 88.0593
+      scheduler:
+        impl: GPGPUSimFRFCFS
+
+      refresh_manager:
+        impl: AllBank
+
+      row_policy:
+        impl: Open
+
+      addr_mapper:
+        impl: GPUBgCoBaRo
+
+      controller_plugin:
+        impl: GPGPUSimCounter
+
+
+

@@ -1,0 +1,1 @@
+capacity: HBM needs 3.446 GB of 2.15 GB (2 GiB); HBF needs 0.000 GB of 550 GB -> DOES NOT FIT

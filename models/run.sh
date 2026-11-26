@@ -18,6 +18,8 @@
 #                 part of H3 and always present in C4; it is filled ahead of use from per-kernel
 #                 page lists, half of it at a time (double buffering). Folder tag __lhb<N>.
 #   --subarrays N flash sub-arrays that can work in parallel (default 512, HBF-Sim's). Folder tag __sa<N>.
+#   --hbm-gib N   HBM capacity: 16 (default), 4 or 2 GiB (same timings). A run whose model does not fit
+#                 (footprint.json next to the kernel list) is not simulated: rc=5, capacity.txt. Tag __hbm<N>g.
 #   --out         run folder (default runs/<C>__<workload>[__tR<X>][__lhb<N>][__sa<N>])
 #   options after "--" are appended last (they override everything).
 #
@@ -30,7 +32,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ST="$(cd "$HERE/.." && pwd)"
 SIM="$ST/simulator"
 RUNS="${HBF_RUNS:-$ST/runs}"   # where new runs go (results/ holds the shipped ones)
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 (($# >= 2)) || usage
 case "$1" in
   C1) CFG=C1_hbm_only ;;
@@ -40,11 +42,12 @@ case "$1" in
   *) echo "unknown configuration $1 (C1|C2|C3|C4)" >&2; usage ;;
 esac
 C="$1"; WL="$2"; shift 2
-OUT=""; FORCE=0; TIMEOUT=0; DRY=0; EXTRA=(); TR_US=15; LHB_MIB=16; SUBARRAYS=512
+OUT=""; FORCE=0; TIMEOUT=0; DRY=0; EXTRA=(); TR_US=15; LHB_MIB=16; SUBARRAYS=512; HBM_GIB=16
 while (($#)); do
   case "$1" in
     --lhb-mib) LHB_MIB="$2"; shift 2 ;;
     --subarrays) SUBARRAYS="$2"; shift 2 ;;
+    --hbm-gib) HBM_GIB="$2"; shift 2 ;;
     --tR-us) TR_US="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     --force) FORCE=1; shift ;;
@@ -91,6 +94,7 @@ WLTAG="${WL//[:\/]/_}"
 TAG=""; [[ "$TR_US" != 15 ]] && TAG+="__tR${TR_US}"
 [[ "$C" == C4 && "$LHB_MIB" != 16 ]] && TAG+="__lhb${LHB_MIB}"
 [[ "$SUBARRAYS" != 512 ]] && TAG+="__sa${SUBARRAYS}"
+[[ "$HBM_GIB" != 16 ]] && TAG+="__hbm${HBM_GIB}g"
 [[ -n "$OUT" ]] || OUT="$RUNS/${C}__${WLTAG}${TAG}"
 mkdir -p "$(dirname "$OUT")"; OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 if [[ -e "$OUT" ]]; then
@@ -144,7 +148,7 @@ G="$OUT/gpgpusim.config"
 # ---- Ramulator memory.yaml (exported from memory/hbm2e_slice8.py at every run) -------------------
 RAM_ROOT="${RAM_ROOT:-$ST/simulator/ramulator2}"
 cp "$HERE/memory/hbm2e_slice8.py" "$OUT/memory_USED.py"
-( export PYTHONDONTWRITEBYTECODE=1
+( export PYTHONDONTWRITEBYTECODE=1 HBM_GIB
   export PYTHONPATH="$RAM_ROOT/python:$HERE/memory${PYTHONPATH:+:$PYTHONPATH}"
   python3 -m ramulator export "$HERE/memory/hbm2e_slice8.py" -o "$OUT/memory.yaml" > "$OUT/ramulator_export.log" 2>&1 &&
   python3 -c 'import runpy, sys; print(runpy.run_path(sys.argv[1])["SUMMARY"])' "$HERE/memory/hbm2e_slice8.py" \
@@ -162,7 +166,7 @@ import json, sys
 json.dump({
   "study": "hbfsim_4arch", "config": "$C", "config_dir": "$HERE/$CFG", "workload": "$WL",
   "kernelslist": "$KL", "lhb": "$PF" == "on", "lhb_mib": int("$LHB_MIB") if "$PF" == "on" else 0,
-  "subarrays": int("$SUBARRAYS"), "tR_us": float("$TR_US"), "memory": "hbm2e_slice8",
+  "subarrays": int("$SUBARRAYS"), "tR_us": float("$TR_US"), "memory": "hbm2e_slice8", "hbm_gib": int("$HBM_GIB"),
   "hbf": "$HBF_ON" == "1", "attach": int("${ATTACH:-0}"), "hbf_channels": 16,
   "hbf_link_gbps_per_channel": 192.0, "hbf_link_gbps_total": 3072.0,
   "near_peak_gbps": 387.072, "core_mhz": float("$CORE_MHZ"),
@@ -172,6 +176,29 @@ json.dump({
 }, open(sys.argv[1], "w"), indent=1)
 EOF
 if ((DRY)); then echo "dry run: $OUT"; cat "$OUT/run_meta.json"; exit 0; fi
+
+# ---- capacity check: the whole model must be resident in memory, whatever part of it is simulated --
+FP="$(dirname "$KL")/footprint.json"; [[ -f "$FP" ]] || FP="$(dirname "$(dirname "$KL")")/footprint.json"
+if [[ -f "$FP" ]]; then
+  if ! python3 - "$FP" "$HBF_ON" "$HBM_GIB" "$OUT" <<'PYEOF'
+import json, sys
+fp, hbf_on, gib, out = json.load(open(sys.argv[1])), sys.argv[2] == "1", int(sys.argv[3]), sys.argv[4]
+need_hbm = fp["other_bytes"] + (0 if hbf_on else fp["hbf_window_bytes"])
+need_hbf = fp["hbf_window_bytes"] if hbf_on else 0
+cap_hbm, cap_hbf = gib * 2**30, 512 * 2**30
+ok = need_hbm <= cap_hbm and need_hbf <= cap_hbf
+line = (f"capacity: HBM needs {need_hbm/1e9:.3f} GB of {cap_hbm/1e9:.2f} GB ({gib} GiB); "
+        f"HBF needs {need_hbf/1e9:.3f} GB of {cap_hbf/1e9:.0f} GB -> {'fits' if ok else 'DOES NOT FIT'}")
+print(line)
+open(out + "/capacity.txt", "w").write(line + "\n")
+sys.exit(0 if ok else 5)
+PYEOF
+  then
+    echo "rc=5" > "$OUT/rc"
+    echo "$C $WL hbm=${HBM_GIB}GiB: does not fit in memory, not simulated ($(cat "$OUT/capacity.txt"))" > "$OUT/summary.txt"
+    cat "$OUT/summary.txt" >&2; exit 5
+  fi
+fi
 
 echo "run: $C $WL tR=${TR_US}us$([[ $PF == on ]] && echo " lhb=${LHB_MIB}MiB") -> $OUT"
 set +e
