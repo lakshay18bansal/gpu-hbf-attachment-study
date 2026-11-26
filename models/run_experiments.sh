@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run the study's experiments, at most N simulations at a time.
-#   models/run_experiments.sh [--jobs N] [main|layer|c3_257|hbm2g|validation|extra|all]
+#   models/run_experiments.sh [--jobs N] [vectoradd|main|layer|c3_257|hbm2g|validation|extra|all]
 #   (default: --jobs 4 all; "all" = every run in results/: main, layer, c3_257, hbm2g, validation)
 #
+#   vectoradd   the vectorAdd results of the report: C1, C2, C3 (257 slots), C4 (about 30 min with
+#               --jobs 4); check them with python3 tools/check_vectoradd.py
 #   main        E1/E2/E10: the full decode token on C1-C4 (C4 with its 16 MiB LHB) and C4 with
 #               LHBs of 10, 40 and 200 MiB; vectorAdd on C1-C4. A full token takes 5-21 h.
 #   layer       decoder layer 13 (one of the 28 identical layers, 10-90 min per run):
@@ -27,8 +29,8 @@ JOBS=4; WHAT=all
 while (($#)); do
   case "$1" in
     --jobs) JOBS="$2"; shift 2 ;;
-    main|layer|validation|all|c3_257|hbm2g|extra) WHAT="$1"; shift ;;
-    *) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    vectoradd|main|layer|validation|all|c3_257|hbm2g|extra) WHAT="$1"; shift ;;
+    *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
   esac
 done
 R="${HBF_RUNS:-$ST/runs}"; mkdir -p "$R/logs"; L=qwen3_layer13; LOG="$R/experiments.log"
@@ -66,6 +68,8 @@ for n in 256 1024; do C3_257+=("C3__${L}__sa${n}__slots257|C3 $L --subarrays $n$
 H=" --hbm-gib 2"
 HBM2G=("C1__qwen3_full__hbm2g|C1 qwen3_full$H" "C1__${L}__hbm2g|C1 $L$H" "C4__${L}__hbm2g|C4 $L$H"
        "C2__${L}__hbm2g|C2 $L$H" "C3__${L}__slots257__hbm2g|C3 $L$H$S")
+VADD=("C1__vectoradd|C1 vectoradd" "C2__vectoradd|C2 vectoradd" "C3__vectoradd__slots257|C3 vectoradd$S"
+      "C4__vectoradd|C4 vectoradd")
 EXTRA=("C3__qwen3_full__slots257|C3 qwen3_full$S" "C4__qwen3_full__hbm2g|C4 qwen3_full$H")
 
 case "$WHAT" in
@@ -75,6 +79,7 @@ case "$WHAT" in
   c3_257) LIST=("${C3_257[@]}") ;;
   hbm2g) LIST=("${HBM2G[@]}") ;;
   extra) LIST=("${EXTRA[@]}") ;;
+  vectoradd) LIST=("${VADD[@]}") ;;
   all) LIST=("${MAIN[@]}" "${LAYER[@]}" "${C3_257[@]}" "${HBM2G[@]}") ;;
 esac
 # drop repeated entries (a run listed in two groups is started once)

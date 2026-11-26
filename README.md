@@ -13,6 +13,43 @@ all 3.44 GB of weights in HBF) and **vectorAdd**.
 | **C3** | GPU + HBM and HBF **side by side** | The GPU memory controller sends flash requests to a separate HBF port with its own queue and 257 request slots per partition (the same number as C2, so the two differ only in the path) |
 | **C4** | **H3**: HBF **behind the HBM base die** (Ha et al., IEEE CAL 2026) | The GPU is unchanged and sees only HBM. The HBM base die routes flash addresses over a 10 ns die-to-die hop to the HBF stack; a 16 MiB **latency-hiding buffer (LHB)** in the base die holds the next weights |
 
+## Quick check: reproduce the vectorAdd results (about 1 hour, including setup)
+
+vectorAdd runs in minutes, so it is the fastest way to check the simulator on your own machine.
+These commands rebuild everything from scratch and rerun the four vectorAdd runs of the report
+(Ubuntu shown; on other Linux systems install Apptainer, git and Python ≥ 3.10 your own way).
+
+```bash
+# setup (once): Apptainer, the code, the container and the simulator
+sudo apt-get update && sudo apt-get install -y software-properties-common git python3
+sudo add-apt-repository -y ppa:apptainer/ppa && sudo apt-get update && sudo apt-get install -y apptainer
+git clone https://github.com/lakshay18bansal/gpu-hbf-attachment-study.git   # on a network error, run it again
+cd gpu-hbf-attachment-study
+apptainer build --fakeroot accelsim.sif setup/accelsim.def   # 10-20 min; if refused: sudo apptainer build accelsim.sif setup/accelsim.def
+export HBF_CONTAINER=$PWD/accelsim.sif                      # needed in every new terminal
+simulator/build.sh                                          # 10-15 min, ends with "build OK"
+
+# run C1, C2, C3 (257 slots) and C4 on vectorAdd, 4 at a time (about 30 min; C2 and C3 are the slow ones)
+models/run_experiments.sh --jobs 4 vectoradd
+
+# compare with the shipped results: every line must say PASS
+python3 tools/check_vectoradd.py
+```
+
+Expected output (the vectorAdd numbers of the report):
+
+```
+       your cycles     shipped    vs C1   latency  LHB hits  match
+C1          85,434      85,434    1.00x    0.37us         -  PASS
+C2       3,377,812   3,377,812   39.54x   19.57us         -  PASS
+C3       3,302,327   3,302,327   38.65x   19.29us         -  PASS
+C4         120,403     120,403    1.41x    0.48us     97.8%  PASS
+```
+
+Your runs are in `runs/<run>/` (`summary.txt` has the main numbers); the shipped ones are in
+[`results/vectoradd/`](results/vectoradd/). The full study (82 runs, about 110 core-hours) is in
+[Reproduce every result](#reproduce-every-result-on-another-pc).
+
 ## Main result (one Qwen3-1.7B decode token, tR = 15 µs)
 
 | Model | ms/token | tokens/s | vs C1 | Weight bandwidth |
