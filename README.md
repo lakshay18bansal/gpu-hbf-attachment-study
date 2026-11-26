@@ -138,49 +138,74 @@ All are listed, with their exact arguments, in `models/run_experiments.sh`.
 ## Reproduce every result on another PC
 
 Every run in `results/` has a command in `models/run_experiments.sh`; `all` runs all 82 of them
-plus the validation runs, and skips runs that already finished, so it can be stopped and restarted.
+plus the validation runs. Finished runs are skipped, so the script can be stopped and restarted.
+
+**Recommended route: the Apptainer container.** It is the tested route: a clean clone built in a
+container made from `setup/accelsim.def` gives exactly the cycle counts in `results/`. The host then
+needs only Apptainer, git and Python ≥ 3.10 (standard library only, no pip packages).
 
 ```bash
-# 1. get the code and build (see Install and build below for the two options)
-git clone https://github.com/lakshay18bansal/gpu-hbf-attachment-study.git
+# 0. once per machine: Apptainer (Ubuntu; other systems: https://apptainer.org/docs/admin/main/installation.html)
+sudo apt-get update && sudo apt-get install -y software-properties-common git python3
+sudo add-apt-repository -y ppa:apptainer/ppa && sudo apt-get update && sudo apt-get install -y apptainer
+
+# 1. code, container (downloads ~4 GB from Docker Hub, 10-20 min) and build (10-15 min)
+git clone https://github.com/lakshay18bansal/gpu-hbf-attachment-study.git   # on a network error, run it again
 cd gpu-hbf-attachment-study
-setup/install_ubuntu.sh --cuda && source .venv/bin/activate     # or the Apptainer container
-simulator/build.sh                                              # ends with "build OK"
+apptainer build --fakeroot accelsim.sif setup/accelsim.def   # if --fakeroot is refused: sudo apptainer build accelsim.sif setup/accelsim.def
+export HBF_CONTAINER=$PWD/accelsim.sif                      # needed in every new terminal
+simulator/build.sh                                          # ends with "build OK"
 
-# 2. quick check (2-5 min): must print cycles 85,434, the same as results/vectoradd/C1__vectoradd
-models/run.sh C1 vectoradd && cat runs/C1__vectoradd/summary.txt
+# 2. quick check (about 5 min): must print "cycles 85,434" and "cycles 120,403",
+#    the values in results/vectoradd/C1__vectoradd and C4__vectoradd
+models/run.sh C1 vectoradd --force && head -2 runs/C1__vectoradd/summary.txt
+models/run.sh C4 vectoradd --force && head -2 runs/C4__vectoradd/summary.txt
 
-# 3. every experiment (runs go to runs/, progress in runs/experiments.log)
-models/run_experiments.sh --jobs 8 all        # about 110 core-hours; the C2 full token alone takes 21 h
+# 3. every experiment. Runs go to runs/, progress to runs/experiments.log. Set --jobs to the
+#    number of CPU cores (each run needs one core and 0.5 GB of RAM). nohup keeps it running
+#    after the terminal is closed.
+nohup models/run_experiments.sh --jobs 8 all > experiments.out 2>&1 &
+tail -F runs/experiments.log                                # Ctrl-C stops watching, not the runs
 
-#    or one group at a time
-models/run_experiments.sh --jobs 8 main        # full token C1-C4, LHB 10/40/200 MiB, vectorAdd C1-C4
-models/run_experiments.sh --jobs 8 layer       # tR, LHB x tR, sub-array and slot sweeps on layer 13
-models/run_experiments.sh --jobs 8 c3_257      # C3 with 257 flash slots: vectorAdd, layer 13 and its sweeps
-models/run_experiments.sh --jobs 8 hbm2g       # 2 GiB of HBM (C1 does not fit; C2, C3, C4 with HBF)
-models/run_experiments.sh --jobs 8 validation  # 23 request-level runs + 59 checks -> runs/validation/VALIDATION.md
+#    `all` takes about 110 core-hours; the longest single run (C2 full token) takes 21 h.
+#    The same runs one group at a time:
+#      models/run_experiments.sh --jobs 8 main        full token C1-C4, LHB 10/40/200 MiB, vectorAdd C1-C4
+#      models/run_experiments.sh --jobs 8 layer       tR, LHB x tR, sub-array and slot sweeps on layer 13
+#      models/run_experiments.sh --jobs 8 c3_257      C3 with 257 flash slots: vectorAdd, layer 13 and sweeps
+#      models/run_experiments.sh --jobs 8 hbm2g       2 GiB of HBM (C1 does not fit; C2, C3, C4 with HBF)
+#      models/run_experiments.sh --jobs 8 validation  23 runs + 59 checks -> runs/validation/VALIDATION.md (3 h)
 
-# 4. tables from your runs, to compare with results/summary.csv
-models/compare.py "" --csv > my_summary.csv
-python3 tools/project_c3_full.py --dir runs    # C3 full token (257 slots) from your runs
+# 4. when runs/experiments.log ends with "all done (all)": tables to compare with results/
+models/status.sh                                            # every run should be "done"
+models/compare.py "" --csv > my_summary.csv                 # compare with results/summary.csv
+python3 tools/project_c3_full.py --dir runs                 # C3 full token with 257 slots: 270.89 ms
 ```
 
 Notes:
-- `models/run_experiments.sh extra` runs the two full-token runs that `results/` does not need
-  (about a day each): C3 with 257 slots, and C4 with 2 GiB of HBM.
+- **Native build instead of the container** (Ubuntu 24.04, needs sudo): run
+  `setup/install_ubuntu.sh --cuda` (apt packages, the CUDA 12.8 toolkit and a `.venv`), then
+  `source .venv/bin/activate`, then steps 1–4 above without the `apptainer build` and
+  `export HBF_CONTAINER` lines. The container route is the one checked against `results/`; a
+  different compiler version can in principle change cycle counts slightly.
 - The simulator is deterministic: the same build and configuration give the same cycle counts.
+- `models/run_experiments.sh extra` runs two more full-token runs that `results/` does not need
+  (about a day each): C3 with 257 slots, and C4 with 2 GiB of HBM.
+- A run folder that already exists is not overwritten (add `--force` to `models/run.sh`);
+  `run_experiments.sh` skips finished runs and restarts unfinished ones.
 
 ## Requirements
 
 - **Hardware:** any x86-64 Linux machine (WSL2 works). No GPU is needed: the simulator replays traces.
-- **Resources:** about 0.5 GB of disk for repository and build, plus up to 2 GB per full-token run
-  (raw logs); 0.3–0.5 GB of RAM and one core per simulation.
+- **Disk:** about 15 GB free: 5.3 GB for the container image, 0.5 GB for the repository and build,
+  about 5 GB for all runs (a full-token run keeps up to 0.6 GB of logs).
+- **Memory and cores:** 0.3–0.5 GB of RAM and one core per simulation running at the same time.
 - **Software**, one of:
+  - **Container (recommended):** Apptainer ≥ 1.1, git, Python ≥ 3.10 on the host (standard library only).
   - **Native:** Ubuntu 24.04 (22.04 with g++-12), g++ ≥ 12, cmake ≥ 3.17, make, bison, flex, zlib,
     libzstd-dev, xutils-dev, Python ≥ 3.10 with headers, CUDA toolkit 11.x or 12.x (only to compile).
-  - **Container:** Apptainer/Singularity, plus Python ≥ 3.10 on the host.
+    `setup/install_ubuntu.sh` installs all of them.
 
-**Run times** (one core each): vectorAdd 2–30 min; layer 13: C1 10 min, C2 1 h, C3 30 min, C4 12 min;
+**Run times** (one core each): vectorAdd 2–30 min; layer 13: C1 10 min, C2 1 h, C3 30–60 min, C4 12 min;
 full token: C1 5 h, C2 21 h, C3 10 h, C4 7–9 h.
 
 ## Install and build
@@ -189,14 +214,13 @@ full token: C1 5 h, C2 21 h, C3 10 h, C4 7–9 h.
 git clone https://github.com/lakshay18bansal/gpu-hbf-attachment-study.git
 cd gpu-hbf-attachment-study
 
-# Option A: native
+# Option A: container (recommended; the host needs Apptainer, git and Python >= 3.10)
+apptainer build --fakeroot accelsim.sif setup/accelsim.def   # or: sudo apptainer build accelsim.sif setup/accelsim.def
+export HBF_CONTAINER=$PWD/accelsim.sif                      # in every new terminal
+
+# Option B: native (Ubuntu 24.04)
 setup/install_ubuntu.sh --cuda      # apt packages + CUDA toolkit + .venv (drop --cuda if CUDA is installed)
 source .venv/bin/activate
-
-# Option B: container
-apptainer build --fakeroot accelsim.sif setup/accelsim.def
-export HBF_CONTAINER=$PWD/accelsim.sif
-python3 -m pip install --user -r requirements.txt
 
 simulator/build.sh                  # 10–15 min; ends with "build OK"
 ```
